@@ -169,7 +169,7 @@ A descrição completa de cada tool — o que faz, como funciona e qual fonte
 consulta — está em **[docs/FERRAMENTAS.md](docs/FERRAMENTAS.md)**.
 
 <details>
-<summary><b>50 tools</b> — clique para expandir</summary>
+<summary><b>51 tools</b> — clique para expandir</summary>
 
 **Busca no PNCP**
 
@@ -195,6 +195,7 @@ consulta — está em **[docs/FERRAMENTAS.md](docs/FERRAMENTAS.md)**.
 | Tool | Descrição |
 |---|---|
 | `buscar_precos_praticados_compras` | Preços praticados por item CATMAT/CATSER — fonte prioritária da IN 65/2021. |
+| `exportar_precos_praticados` | Lista completa de preços praticados de um item em planilha (.xlsx/.csv), montada no servidor, com tela de download (MCP Apps). |
 | `buscar_homologados_14133` | Itens homologados da Lei 14.133 em massa, por catálogo, fornecedor ou órgão. |
 | `buscar_precos_saude_bps` | Preços de medicamentos e dispositivos médicos no Banco de Preços em Saúde. |
 | `buscar_contratos_compras` | Contratos pelo objeto, com valor global e link. |

@@ -1,6 +1,6 @@
 # Ferramentas
 
-As 50 ferramentas do mcp-radardeprecos: o que cada uma faz, como funciona e de
+As 51 ferramentas do mcp-radardeprecos: o que cada uma faz, como funciona e de
 onde vêm os dados.
 
 Todas as consultas são anônimas e somente leitura, sobre fontes públicas
@@ -174,7 +174,15 @@ período é pela **data da compra** e exige as duas datas — com uma só, a fon
 ignora o filtro, então a tool recusa. Cada preço traz a data da compra e a do
 resultado, e a resposta confere o período observado contra o pedido. É a fonte
 de maior prioridade da IN 65/2021. *Fonte:* Compras.gov.br — Dados Abertos
-(módulo de pesquisa de preço).
+(módulo de pesquisa de preço). Com `compacto=True`, tira de cada registro os
+campos vazios e a descrição repetida pela fonte.
+
+**`exportar_precos_praticados`** — entrega a lista completa de preços
+praticados de um item em planilha (.xlsx ou .csv). *Como:* varre todas as
+páginas no servidor (100 por página) e devolve só o resumo e o arquivo, com as
+abas Preços e Resumo; os registros não passam pela conversa, então centenas de
+linhas cabem. Em clientes com MCP Apps abre uma tela com o resumo e o botão
+para baixar. *Fonte:* Compras.gov.br — Dados Abertos (preços praticados).
 
 **`buscar_precos_saude_bps`** — preços praticados de medicamentos e
 dispositivos médicos. *Como:* consulta o Banco de Preços em Saúde por código

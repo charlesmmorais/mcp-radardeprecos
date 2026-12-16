@@ -313,6 +313,40 @@ def resumir_unidades(precos: list[dict[str, Any]]) -> dict[str, Any]:
     return resultado
 
 
+def deduplicar_descricao(texto: Any) -> str:
+    """A fonte costuma repetir a descrição do catálogo duas vezes ("X X")."""
+    s = " ".join(str(texto or "").split())
+    meio = len(s) // 2
+    if len(s) % 2 == 1 and s[:meio] == s[meio + 1:]:
+        return s[:meio]
+    return s
+
+
+def _vazio(valor: Any) -> bool:
+    if valor is None or valor == "":
+        return True
+    return isinstance(valor, dict) and all(_vazio(v) for v in valor.values())
+
+
+def compactar_preco(preco: dict[str, Any]) -> dict[str, Any]:
+    """Tira do registro os campos vazios e a descrição repetida.
+
+    Medido no CATSER 27332 (dez/2026): ~750 caracteres por registro, boa parte
+    em ``unidade_fornecimento``, ``pdm``, ``classe`` e ``marca`` sempre nulos
+    em serviço, e na descrição duplicada pela fonte. Nenhum dado é perdido:
+    só sai o que não tinha valor.
+    """
+    saida: dict[str, Any] = {}
+    for chave, valor in preco.items():
+        if chave == "descricao_item":
+            valor = deduplicar_descricao(valor)
+        elif isinstance(valor, dict):
+            valor = {k: v for k, v in valor.items() if not _vazio(v)}
+        if not _vazio(valor):
+            saida[chave] = valor
+    return saida
+
+
 async def buscar_precos_praticados_compras(
     codigo_item_catalogo: int,
     tipo_item: str,
@@ -329,6 +363,7 @@ async def buscar_precos_praticados_compras(
     esfera: str | None = None,
     buscar_todas_paginas: bool = False,
     incluir_bruto: bool = False,
+    compacto: bool = False,
 ) -> dict[str, Any]:
     """Busca preços praticados no setor público para um item de catálogo (CATMAT/CATSER).
 
@@ -400,6 +435,11 @@ async def buscar_precos_praticados_compras(
             segurança de 50 páginas e o mesmo orçamento de tempo das
             varreduras do PNCP (RADARDEPRECOS_TOOL_BUDGET_SECONDS) — ao
             estourar qualquer um dos dois, devolve o parcial com aviso.
+        compacto: Se True, tira de cada preço os campos vazios e a descrição
+            repetida pela fonte (cerca de metade do tamanho, sem perder dado).
+            Use em varreduras grandes. Para entregar a lista completa ao
+            usuário, prefira ``exportar_precos_praticados``, que devolve a
+            planilha pronta sem passar os registros pela conversa.
         incluir_bruto: Se True, cada preço também traz ``dados_originais``
             com os campos exatos e completos da API, sem tradução (padrão
             False — não incluído por padrão para não duplicar o payload à
@@ -540,6 +580,8 @@ async def buscar_precos_praticados_compras(
         _formatar_preco(r, incluir_bruto)
         for r in (registros if buscar_todas_paginas else registros[:limite])
     ]
+    if compacto:
+        precos = [compactar_preco(p) for p in precos]
 
     # campos de paginação padronizados (aditivo,
     # não substitui total_encontrado/pagina já existentes). Em

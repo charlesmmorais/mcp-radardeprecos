@@ -32,6 +32,15 @@ e o projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   "Página x de y" no rodapé. Refaz a avaliação no servidor, para o PDF nunca
   trazer números que a tool não calculou. Na tela, o botão "Gerar PDF".
 - Dependência nova: `reportlab` (geração do PDF), travada no `uv.lock` com hash.
+- `exportar_precos_praticados`: lista completa de preços praticados de um item
+  em planilha. O servidor varre todas as páginas (100 por página) e devolve só
+  o resumo e o arquivo, com aba Preços e aba Resumo (filtros, data da consulta,
+  contagem por unidade, cobertura e avisos). Tela MCP Apps
+  `ui://mcp-radardeprecos/exportacao-precos-praticados.html` com o botão para
+  baixar. Corrige a entrega que falhava no CATSER 27332: 270 registros
+  encontrados, ~200 KB de JSON, nenhuma lista entregue.
+- `buscar_precos_praticados_compras`: parâmetro `compacto`, que tira de cada
+  registro os campos vazios e a descrição duplicada pela fonte.
 
 ### Segurança
 
