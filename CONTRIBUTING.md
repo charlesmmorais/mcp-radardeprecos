@@ -30,7 +30,7 @@ uv run pytest                 # offline, APIs simuladas com respx
 uv run pytest -m live         # contra as APIs reais, quando mexer em integração
 ```
 
-O CI roda lint e testes em Python 3.10 a 3.13, além do build do pacote e da
+O CI roda lint e testes em Python 3.11 a 3.13, além do build do pacote e da
 imagem Docker, e envia a análise ao SonarQube Cloud. Um workflow à parte audita
 as dependências com `pip-audit` em cada PR e toda semana.
 

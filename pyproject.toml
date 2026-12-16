@@ -3,7 +3,7 @@ name = "mcp-radardeprecos"
 dynamic = ["version"]  # fonte única: src/mcp_radardeprecos/__init__.py
 description = "Servidor MCP de pesquisa de preços e contratações públicas brasileiras (PNCP, Compras.gov.br, BCB, TCU)."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
 authors = [{ name = "Charles Morais Magalhães" }]
 keywords = [
@@ -18,7 +18,6 @@ classifiers = [
     "Natural Language :: Portuguese (Brazilian)",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
