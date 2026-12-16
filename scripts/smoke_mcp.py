@@ -18,7 +18,7 @@ Este script faz o caminho completo que um cliente MCP faria:
 O passo 4 separa dois problemas que se confundem: se ele passa e o 5 falha,
 o servidor está bem e o que está quebrado é a saída de rede do ambiente.
 
-Só usa a biblioteca padrão — roda em qualquer Python 3.10+ sem instalar nada.
+Só usa a biblioteca padrão — roda em qualquer Python 3.11+ sem instalar nada.
 
 Uso:
     python scripts/smoke_mcp.py https://seu-servidor.exemplo.gov.br

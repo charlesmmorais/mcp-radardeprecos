@@ -44,6 +44,10 @@ e o projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ### Segurança
 
+- Python mínimo passa a ser o 3.11. O `uv.lock` deixa de travar versões só
+  para o 3.10 (Pillow 12.3.0 e filelock 4.1.0, com 87 alertas do Dependabot,
+  5 críticos); todas as plataformas usam Pillow 13.0.0 e filelock 4.3.1. O CI
+  e o Sonar deixam de testar o 3.10.
 - Dependências travadas no `uv.lock`, com o hash de cada pacote, para todas as
   versões de Python suportadas. CI, release e imagem Docker instalam com
   `uv sync --locked --no-build`: nada fora do lock e nenhuma dependência

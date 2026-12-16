@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/charlesmmorais/mcp-radardeprecos/actions/workflows/ci.yml"><img src="https://github.com/charlesmmorais/mcp-radardeprecos/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/python-3.10%E2%80%933.13-blue" alt="Python 3.10–3.13">
+  <img src="https://img.shields.io/badge/python-3.11%E2%80%933.13-blue" alt="Python 3.11–3.13">
   <img src="https://img.shields.io/badge/MCP-servidor-6f42c1" alt="MCP">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-Apache--2.0-green" alt="Apache-2.0"></a>
 </p>
@@ -113,7 +113,7 @@ URL acima.
 
 ## Instalação local
 
-Requer Python 3.10 ou superior.
+Requer Python 3.11 ou superior.
 
 ```bash
 pip install git+https://github.com/charlesmmorais/mcp-radardeprecos
