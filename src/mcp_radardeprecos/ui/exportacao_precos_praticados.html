@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preços praticados: exportação</title>
+<!--
+  Tela MCP Apps da tool exportar_precos_praticados.
+  Autocontida: nenhum recurso externo. Recebe o resultado da tool pelo host
+  (JSON-RPC 2.0 sobre postMessage, especificação MCP Apps 2026-01-26), mostra
+  o resumo e entrega o arquivo com ui/download-file.
+-->
+<style>
+  :root {
+    --fundo: var(--color-background-primary, #ffffff);
+    --fundo-2: var(--color-background-secondary, #f5f6f8);
+    --texto: var(--color-text-primary, #1b1f24);
+    --texto-2: var(--color-text-secondary, #5b6470);
+    --borda: var(--color-border-primary, #d9dde3);
+    --destaque: #1f5fbf; --destaque-fundo: #e8f0fc;
+    --alerta: #9a5b00; --alerta-fundo: #fdf0d8;
+    --ok: #1d7a3e; --ok-fundo: #e3f4e8;
+    --fonte: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+    color-scheme: light dark;
+  }
+  :root[data-tema="dark"] {
+    --fundo: var(--color-background-primary, #1c1f24);
+    --fundo-2: var(--color-background-secondary, #262a31);
+    --texto: var(--color-text-primary, #e8eaed);
+    --texto-2: var(--color-text-secondary, #a4acb7);
+    --borda: var(--color-border-primary, #3a404a);
+    --destaque: #7fb0ff; --destaque-fundo: #1d2a40;
+    --alerta: #f0b65a; --alerta-fundo: #3a2c12;
+    --ok: #6fd393; --ok-fundo: #173323;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 14px/1.45 var(--fonte); }
+  main { padding: 16px; max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 17px; margin: 0; }
+  .sub { margin: 2px 0 0; color: var(--texto-2); font-size: 13px; }
+  .cartoes { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 14px; }
+  .cartao { background: var(--fundo-2); border-radius: 8px; padding: 10px 12px; }
+  .cartao.principal { background: var(--destaque-fundo); }
+  .cartao b { display: block; font-size: 20px; line-height: 1.2; }
+  .cartao span { color: var(--texto-2); font-size: 12px; }
+  section { border: 1px solid var(--borda); border-radius: 8px; padding: 12px; margin-top: 12px; }
+  section h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-2); margin: 0 0 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  td { padding: 4px 6px; border-bottom: 1px solid var(--borda); }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+  button { font: inherit; border: 1px solid var(--destaque); background: var(--destaque); color: #fff; border-radius: 6px; padding: 8px 16px; cursor: pointer; }
+  :root[data-tema="dark"] button { color: #10141a; }
+  button:disabled { opacity: .55; cursor: default; }
+  .estado { font-size: 13px; color: var(--texto-2); }
+  .estado.ok { color: var(--ok); }
+  .avisos { background: var(--alerta-fundo); color: var(--alerta); border-radius: 8px; padding: 8px 12px; margin-top: 12px; font-size: 12.5px; }
+  .avisos ul { margin: 4px 0 0; padding-left: 18px; }
+  .oculto { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titulo">Preços praticados</h1>
+  <p class="sub" id="subtitulo">Aguardando a consulta…</p>
+
+  <div id="conteudo" class="oculto">
+    <div class="cartoes">
+      <div class="cartao principal"><b id="exportados">0</b><span>registros na planilha</span></div>
+      <div class="cartao"><b id="fonte">0</b><span>registros na fonte</span></div>
+      <div class="cartao"><b id="valor">R$ 0,00</b><span>soma dos valores totais</span></div>
+      <div class="cartao"><b id="cobertura">—</b><span>cobertura</span></div>
+    </div>
+
+    <section>
+      <h2>Registros por unidade</h2>
+      <table><tbody id="unidades"></tbody></table>
+    </section>
+
+    <div class="acoes">
+      <button id="baixar" type="button">Baixar planilha</button>
+      <span class="estado" id="estado"></span>
+    </div>
+
+    <div class="avisos oculto" id="avisos"><b>Avisos</b><ul id="lista-avisos"></ul></div>
+    <p class="sub" style="margin-top:12px">Fonte: Compras.gov.br, módulo Pesquisa de Preços. Os registros são itens de
+      compras concluídas, não necessariamente contratos.</p>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var MOEDA = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  var NUM = new Intl.NumberFormat("pt-BR");
+  var MIMES = { xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", csv: "text/csv" };
+  var hostCaps = {};
+  var dados = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  // ---- Ponte JSON-RPC com o host ------------------------------------------------
+  var proximoId = 1, pendentes = {};
+  function enviar(msg) { window.parent.postMessage(msg, "*"); }
+  function pedir(metodo, params) {
+    var id = proximoId++;
+    enviar({ jsonrpc: "2.0", id: id, method: metodo, params: params || {} });
+    return new Promise(function (resolve, reject) { pendentes[id] = { resolve: resolve, reject: reject }; });
+  }
+  function notificar(metodo, params) { enviar({ jsonrpc: "2.0", method: metodo, params: params || {} }); }
+
+  window.addEventListener("message", function (e) {
+    if (e.source !== window.parent) return;
+    var m = e.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (m.id !== undefined && !m.method) {
+      var p = pendentes[m.id];
+      if (!p) return;
+      delete pendentes[m.id];
+      if (m.error) p.reject(new Error(m.error.message || "erro do host")); else p.resolve(m.result);
+      return;
+    }
+    var params = m.params || {};
+    switch (m.method) {
+      case "ui/notifications/tool-input":
+        if (params.arguments) mostrarConsulta(params.arguments);
+        break;
+      case "ui/notifications/tool-result":
+        receber(params);
+        break;
+      case "ui/notifications/tool-cancelled":
+        $("subtitulo").textContent = "Consulta cancelada.";
+        break;
+      case "ui/notifications/host-context-changed":
+        aplicarContexto(params);
+        break;
+      case "ui/resource-teardown":
+        if (m.id !== undefined) enviar({ jsonrpc: "2.0", id: m.id, result: {} });
+        break;
+      default:
+        if (m.id !== undefined) enviar({ jsonrpc: "2.0", id: m.id, error: { code: -32601, message: "método não suportado" } });
+    }
+  });
+
+  function aplicarContexto(ctx) {
+    if (!ctx) return;
+    if (ctx.theme) document.documentElement.setAttribute("data-tema", ctx.theme === "dark" ? "dark" : "light");
+    var vars = ctx.styles && ctx.styles.variables;
+    if (vars) Object.keys(vars).forEach(function (k) {
+      if (k.indexOf("--") === 0 && typeof vars[k] === "string") document.documentElement.style.setProperty(k, vars[k]);
+    });
+  }
+
+  // ---- Resultado ----------------------------------------------------------------
+  function rotuloTipo(t) { return t === "servico" ? "CATSER" : "CATMAT"; }
+
+  function mostrarConsulta(a) {
+    $("titulo").textContent = "Preços praticados — " + rotuloTipo(a.tipo_item) + " " + a.codigo_item_catalogo;
+    var periodo = a.data_compra_inicio && a.data_compra_fim
+      ? "compras de " + dataBr(a.data_compra_inicio) + " a " + dataBr(a.data_compra_fim) : "todos os períodos";
+    $("subtitulo").textContent = "Consultando todas as páginas (" + periodo + ")…";
+  }
+
+  function dataBr(iso) { var p = String(iso).slice(0, 10).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : iso; }
+
+  function extrair(res) {
+    if (!res) return null;
+    var s = res.structuredContent;
+    if (s && typeof s === "object") {
+      if (s.result && typeof s.result === "object" && s.result.total_exportado !== undefined) return s.result;
+      if (s.total_exportado !== undefined) return s;
+    }
+    var c = (res.content || []).filter(function (x) { return x && x.type === "text"; });
+    for (var i = 0; i < c.length; i++) {
+      try { var j = JSON.parse(c[i].text); if (j && j.total_exportado !== undefined) return j; } catch (err) { /* texto comum */ }
+    }
+    return null;
+  }
+
+  function receber(res) {
+    var d = extrair(res);
+    if (res && res.isError || !d) {
+      var c = (res && res.content || []).filter(function (x) { return x && x.type === "text"; });
+      $("subtitulo").textContent = c.length ? c[0].text : "A consulta não retornou a planilha.";
+      return;
+    }
+    dados = d;
+    $("titulo").textContent = "Preços praticados — " + rotuloTipo(d.tipo_item) + " " + d.codigo_item_catalogo;
+    var per = d.periodo || {};
+    var ini = per.data_compra_inicio || (per.solicitado && per.solicitado.inicio);
+    var fim = per.data_compra_fim || (per.solicitado && per.solicitado.fim);
+    $("subtitulo").textContent = (ini && fim ? "Compras de " + dataBr(ini) + " a " + dataBr(fim) : "Todos os períodos")
+      + " · consultado em " + (d.consultado_em || "");
+    $("exportados").textContent = NUM.format(d.total_exportado || 0);
+    $("fonte").textContent = NUM.format(d.total_encontrado || 0);
+    $("valor").textContent = MOEDA.format(d.valor_total || 0);
+    $("cobertura").textContent = (d.cobertura && d.cobertura.status) || "—";
+
+    var corpo = $("unidades");
+    corpo.textContent = "";
+    var cont = d.contagem_por_unidade || {};
+    Object.keys(cont).sort(function (a, b) { return cont[b] - cont[a]; }).forEach(function (u) {
+      var tr = document.createElement("tr");
+      var a = document.createElement("td"); a.textContent = u;
+      var b = document.createElement("td"); b.className = "n"; b.textContent = NUM.format(cont[u]);
+      tr.appendChild(a); tr.appendChild(b); corpo.appendChild(tr);
+    });
+
+    var lista = $("lista-avisos");
+    lista.textContent = "";
+    (d.avisos || []).forEach(function (t) { var li = document.createElement("li"); li.textContent = t; lista.appendChild(li); });
+    $("avisos").classList.toggle("oculto", !(d.avisos || []).length);
+
+    var formato = d.formato || "xlsx";
+    $("baixar").textContent = "Baixar planilha (." + formato + ")";
+    $("baixar").disabled = !d.conteudo_base64;
+    if (!d.conteudo_base64 && d.caminho_saida) setEstado("Arquivo gravado em " + d.caminho_saida, true);
+    $("conteudo").classList.remove("oculto");
+  }
+
+  function nomeArquivo(d) {
+    var per = d.periodo || {};
+    var ini = per.data_compra_inicio || (per.solicitado && per.solicitado.inicio) || "";
+    var fim = per.data_compra_fim || (per.solicitado && per.solicitado.fim) || "";
+    var base = "precos_praticados_" + rotuloTipo(d.tipo_item).toLowerCase() + "_" + d.codigo_item_catalogo;
+    if (ini && fim) base += "_" + ini + "_a_" + fim;
+    return base + "." + (d.formato || "xlsx");
+  }
+
+  function setEstado(texto, ok) { var e = $("estado"); e.textContent = texto; e.className = "estado" + (ok ? " ok" : ""); }
+
+  $("baixar").addEventListener("click", function () {
+    if (!dados || !dados.conteudo_base64) return;
+    var nome = nomeArquivo(dados), mime = MIMES[dados.formato] || "application/octet-stream";
+    if (hostCaps.downloadFile) {
+      pedir("ui/download-file", { contents: [{ type: "resource",
+        resource: { uri: "file:///" + nome, mimeType: mime, blob: dados.conteudo_base64 } }] })
+        .then(function () { setEstado("Arquivo entregue: " + nome, true); })
+        .catch(function (err) { setEstado("O host recusou o download: " + err.message); });
+      return;
+    }
+    var bin = atob(dados.conteudo_base64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove();
+    setEstado("Arquivo gerado: " + nome + ". Se o download não começar, peça o arquivo na conversa.", true);
+  });
+
+  // ---- Tamanho e início ---------------------------------------------------------
+  var ultimaAltura = 0;
+  new ResizeObserver(function () {
+    var h = Math.ceil(document.documentElement.scrollHeight);
+    if (h === ultimaAltura) return;
+    ultimaAltura = h;
+    notificar("ui/notifications/size-changed", { width: Math.ceil(document.documentElement.scrollWidth), height: h });
+  }).observe(document.body);
+
+  pedir("ui/initialize", {
+    protocolVersion: "2026-01-26",
+    appInfo: { name: "exportacao-precos-praticados", version: "1.0.0" },
+    appCapabilities: {}
+  }).then(function (r) {
+    hostCaps = (r && r.hostCapabilities) || {};
+    aplicarContexto(r && r.hostContext);
+    notificar("ui/notifications/initialized");
+  }).catch(function (err) { $("subtitulo").textContent = "Sem conexão com o host: " + err.message; });
+})();
+</script>
+</body>
+</html>

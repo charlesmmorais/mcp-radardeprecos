@@ -74,6 +74,7 @@ from .tools.converter_para_unidade_base import converter_para_unidade_base
 from .tools.descobrir_codigo_catalogo import descobrir_codigo_catalogo
 from .tools.descobrir_uasg import descobrir_uasg
 from .tools.detectar_inconsistencias import detectar_inconsistencias
+from .tools.exportar_precos_praticados import exportar_precos_praticados
 from .tools.exportar_resultados import exportar_resultados
 from .tools.exportar_trilha_auditoria import exportar_trilha_auditoria
 from .tools.gerar_estudo_mercado_tic import gerar_estudo_mercado_tic
@@ -108,7 +109,10 @@ mcp = FastMCP(
         "de relatórios reais (Excel/Word) da pesquisa, para apoiar a "
         "pesquisa conforme IN SEGES/ME 65/2021. Consulte a tool "
         "obter_diretrizes_pesquisa_precos antes de iniciar uma pesquisa, "
-        "ou o prompt conduzir_pesquisa_precos para um roteiro completo."
+        "ou o prompt conduzir_pesquisa_precos para um roteiro completo. "
+        "Para entregar a lista completa de preços praticados de um item, use "
+        "exportar_precos_praticados, que devolve a planilha pronta: não "
+        "transcreva centenas de registros na conversa."
     ),
 )
 
@@ -130,6 +134,7 @@ _TOOLS: list[Callable[..., Awaitable[object]]] = [
     gerar_pdf_avaliacao_pesquisa_mercado,
     atualizar_precos_indice,
     buscar_precos_praticados_compras,
+    exportar_precos_praticados,
     buscar_precos_saude_bps,
     buscar_homologados_14133,
     buscar_arp_compras,
@@ -175,6 +180,7 @@ _TOOLS: list[Callable[..., Awaitable[object]]] = [
 #: cliente que uma chamada que escreve é inócua.
 _TOOLS_QUE_ESCREVEM = frozenset({
     "exportar_resultados",
+    "exportar_precos_praticados",
     "exportar_trilha_auditoria",
     "gerar_relatorio_excel",
     "gerar_relatorio_word",
@@ -219,7 +225,11 @@ def _anotacoes(nome: str) -> ToolAnnotations:
 #: Clientes sem MCP Apps ignoram os metadados e recebem só o resultado em texto.
 TELA_AVALIACAO_URI = "ui://mcp-radardeprecos/avaliacao-pesquisa-mercado.html"
 MIME_TELA = "text/html;profile=mcp-app"
-_TELAS: dict[str, str] = {"avaliar_pesquisa_mercado": TELA_AVALIACAO_URI}
+TELA_EXPORTACAO_URI = "ui://mcp-radardeprecos/exportacao-precos-praticados.html"
+_TELAS: dict[str, str] = {
+    "avaliar_pesquisa_mercado": TELA_AVALIACAO_URI,
+    "exportar_precos_praticados": TELA_EXPORTACAO_URI,
+}
 
 
 def _meta_tela(nome: str) -> dict[str, Any] | None:
@@ -312,6 +322,20 @@ def boas_praticas_pesquisa_precos() -> str:
 )
 def tela_avaliacao_pesquisa_mercado() -> str:
     return (resources.files("mcp_radardeprecos") / "ui" / "avaliacao_pesquisa_mercado.html").read_text(encoding="utf-8")
+
+
+@mcp.resource(
+    TELA_EXPORTACAO_URI,
+    name="Tela da exportação de preços praticados",
+    description=(
+        "Tela interativa (MCP Apps) da tool exportar_precos_praticados: resumo da "
+        "consulta, registros por unidade e o botão para baixar a planilha."
+    ),
+    mime_type=MIME_TELA,
+    meta={"ui": {"prefersBorder": True}},
+)
+def tela_exportacao_precos_praticados() -> str:
+    return (resources.files("mcp_radardeprecos") / "ui" / "exportacao_precos_praticados.html").read_text(encoding="utf-8")
 
 
 @mcp.custom_route("/", methods=["POST", "PUT", "DELETE", "PATCH"])
