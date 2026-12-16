@@ -46,8 +46,10 @@
   section { border: 1px solid var(--borda); border-radius: 8px; padding: 12px; margin-top: 12px; }
   section h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-2); margin: 0 0 8px; }
   table { border-collapse: collapse; width: 100%; font-size: 13px; }
-  td { padding: 4px 6px; border-bottom: 1px solid var(--borda); }
-  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  th, td { padding: 4px 6px; border-bottom: 1px solid var(--borda); text-align: left; }
+  th { font-size: 12px; font-weight: 600; color: var(--texto-2); }
+  th.n, td.n { text-align: right; }
+  td.n { font-variant-numeric: tabular-nums; }
   .acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
   button { font: inherit; border: 1px solid var(--destaque); background: var(--destaque); color: #fff; border-radius: 6px; padding: 8px 16px; cursor: pointer; }
   :root[data-tema="dark"] button { color: #10141a; }
@@ -74,7 +76,10 @@
 
     <section>
       <h2>Registros por unidade</h2>
-      <table><tbody id="unidades"></tbody></table>
+      <table>
+        <thead><tr><th scope="col">Unidade</th><th scope="col" class="n">Registros</th></tr></thead>
+        <tbody id="unidades"></tbody>
+      </table>
     </section>
 
     <div class="acoes">
